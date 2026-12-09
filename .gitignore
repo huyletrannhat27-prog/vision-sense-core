@@ -1,0 +1,16 @@
+# Model weights
+weights/*.pt
+*.onnx
+
+# Python cache & bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environment & virtual environments
+.env
+.venv/
+venv/
+
+# Raw data
+data/raw/*

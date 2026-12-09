@@ -1,0 +1,13 @@
+# Camera / Video source configuration
+# - Webcam mặc định: 0 (hoặc 1, 2,... nếu có nhiều camera)
+# - Camera điện thoại qua Iriun Webcam (tự động dò ID): "iriun"
+# - Link RTSP camera IP: "rtsp://username:password@ip_address:port/stream_path"
+# - Đường dẫn file video (.mp4, .avi,...): "data/raw/sample_video.mp4"
+source: 0
+
+# Frame resolution
+width: 1280
+height: 720
+
+# Target frame rate
+fps: 30

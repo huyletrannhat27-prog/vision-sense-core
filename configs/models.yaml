@@ -1,0 +1,22 @@
+# Active detector backend (e.g., "yolo", "rtdetr")
+active_model: "yolo"
+
+# Global inference parameters
+conf_threshold: 0.5
+target_classes: [0]  # 0: person (COCO dataset)
+
+# Object tracking & EMA smoothing parameters
+enable_tracking: true
+tracking:
+  iou_threshold: 0.3
+  max_age: 30
+  ema_alpha: 0.25
+
+# Model-specific configurations
+yolo:
+  weights: "yolov8n.pt"
+  device: "cpu"  # Use "cpu" or "cuda" (e.g., "cuda:0")
+
+rtdetr:
+  weights: "rtdetr-l.pt"
+  device: "cpu"  # Use "cpu" or "cuda" (e.g., "cuda:0")

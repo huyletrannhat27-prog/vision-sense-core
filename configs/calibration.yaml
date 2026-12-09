@@ -1,0 +1,16 @@
+# Camera intrinsic & mounting calibration parameters for real-world size estimation
+
+# Default focal length in pixels (automatically updated by tools/calibrate_camera.py)
+focal_length_px: 800.0
+
+# Reference person height (cm) used for single-point focal length calibration
+known_person_height_cm: 170.0
+
+# Camera mounting height above the ground plane (cm)
+camera_height_cm: 120.0
+
+# Camera pitch/tilt angle in degrees (0.0 = horizontal)
+camera_tilt_deg: 0.0
+
+# Optional monocular depth estimation flag for future depth-assisted sizing
+use_monocular_depth: false
