@@ -3,7 +3,7 @@
 import logging
 from pathlib import Path
 import time
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple, Union
 
 import cv2
 import numpy as np
@@ -11,6 +11,7 @@ import yaml
 
 from src.analytics.size_estimator import DEFAULT_CALIBRATION_PATH, SizeEstimator
 from src.capture.video_stream import VideoStream
+from src.capture.window_stream import WindowStream
 from src.core.event_bus import EventBus
 from src.detectors.base_detector import BaseDetector
 from src.tracking.tracker import ObjectTracker
@@ -29,7 +30,7 @@ class VisionPipeline:
 
     def __init__(
         self,
-        stream: VideoStream,
+        stream: Union[VideoStream, WindowStream],
         detector: BaseDetector,
         event_bus: EventBus,
         size_estimator: Optional[SizeEstimator] = None,
@@ -107,6 +108,19 @@ class VisionPipeline:
             return detections
         return self.tracker.update(detections)
 
+    def process_frame(
+        self,
+        frame: np.ndarray,
+        fps: Optional[float] = None,
+    ) -> Tuple[np.ndarray, List[Dict[str, Any]]]:
+        """Process a single frame through detection, sizing, tracking, events, and drawing."""
+        detections = self.detector.predict(frame)
+        detections = self._estimate_sizes(detections, frame)
+        detections = self._track_objects(detections)
+        self.event_bus.emit(self.EVENT_DETECTIONS_READY, detections)
+        annotated_frame = self.visualizer.draw(frame, detections, fps=fps)
+        return annotated_frame, detections
+
     def run(self) -> None:
         """Start the real-time frame capture, detection, tracking, event, and display loop."""
         self._running = True
@@ -128,17 +142,6 @@ class VisionPipeline:
                     logger.info("Video stream ended or frame unavailable. Stopping pipeline.")
                     break
 
-                detections = self.detector.predict(frame)
-
-                # Estimate real-world height, width, and distance
-                detections = self._estimate_sizes(detections, frame)
-
-                # Track identities across frames and smooth dimensions via EMA
-                detections = self._track_objects(detections)
-
-                # Emit detection results for decoupled extension modules
-                self.event_bus.emit(self.EVENT_DETECTIONS_READY, detections)
-
                 now = time.perf_counter()
                 dt = now - prev_time
                 prev_time = now
@@ -150,9 +153,7 @@ class VisionPipeline:
                         else (0.9 * fps_smoothed + 0.1 * instant_fps)
                     )
 
-                annotated_frame = self.visualizer.draw(
-                    frame, detections, fps=fps_smoothed
-                )
+                annotated_frame, _ = self.process_frame(frame, fps=fps_smoothed)
 
                 if self.show_window:
                     cv2.imshow(self.window_name, annotated_frame)

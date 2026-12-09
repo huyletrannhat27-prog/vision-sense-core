@@ -4,6 +4,7 @@ from collections.abc import Mapping
 import logging
 import math
 from pathlib import Path
+import re
 from typing import Any, Dict, List, Optional, Union
 
 import numpy as np
@@ -46,6 +47,42 @@ class SizeEstimator:
 
         self._tilt_rad: float = math.radians(self.camera_tilt_deg)
         self._cos_tilt: float = max(abs(math.cos(self._tilt_rad)), 1e-3)
+
+    def update_focal_length(self, focal_length_px: float) -> None:
+        """Update focal length in memory for live real-time recalibration."""
+        value = float(focal_length_px)
+        if value <= 0:
+            raise ValueError(f"focal_length_px must be positive, got {value}.")
+        self.focal_length_px = value
+
+    @staticmethod
+    def save_focal_length(
+        focal_length_px: float,
+        calibration_path: Union[str, Path] = DEFAULT_CALIBRATION_PATH,
+    ) -> float:
+        """Persist ``focal_length_px`` into ``configs/calibration.yaml``."""
+        path = Path(calibration_path)
+        rounded_value = round(float(focal_length_px), 2)
+        if rounded_value <= 0:
+            raise ValueError(f"focal_length_px must be positive, got {rounded_value}.")
+
+        if path.is_file():
+            content = path.read_text(encoding="utf-8")
+            pattern = re.compile(r"^(focal_length_px\s*:\s*).*$", flags=re.MULTILINE)
+            if pattern.search(content):
+                updated = pattern.sub(rf"\g<1>{rounded_value}", content, count=1)
+                path.write_text(updated, encoding="utf-8")
+                return rounded_value
+
+        data: Dict[str, Any] = {}
+        if path.is_file():
+            with path.open("r", encoding="utf-8") as file:
+                data = yaml.safe_load(file) or {}
+        data["focal_length_px"] = rounded_value
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("w", encoding="utf-8") as file:
+            yaml.safe_dump(data, file, sort_keys=False, allow_unicode=True)
+        return rounded_value
 
     @staticmethod
     def _load_calibration_config(

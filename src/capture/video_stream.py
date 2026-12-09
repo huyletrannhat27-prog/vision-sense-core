@@ -221,6 +221,10 @@ class VideoStream:
             and not self._stop_event.is_set()
         )
 
+    def start(self) -> "VideoStream":
+        """Alias for ``open()`` to share a unified interface with ``WindowStream``."""
+        return self.open()
+
     def open(self) -> "VideoStream":
         """Open the video source, grab the initial frame, and start capture thread.
 
@@ -360,6 +364,10 @@ class VideoStream:
             if not self._ret or self._frame is None:
                 return False, None
             return True, self._frame.copy()
+
+    def stop(self) -> None:
+        """Alias for ``release()`` to share a unified interface with ``WindowStream``."""
+        self.release()
 
     def release(self) -> None:
         """Stop the capture thread and release OpenCV VideoCapture resources."""
